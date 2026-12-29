@@ -1,0 +1,25 @@
+[package]
+name = "rust-csv-analytics-cli"
+version = "0.1.0"
+edition = "2021"
+description = "Blazing-fast CSV analytics CLI in Rust: streaming group-by, filters, stats and parallel processing with rayon"
+license = "MIT"
+repository = "https://github.com/getSafiq/rust-csv-analytics-cli"
+readme = "README.md"
+
+[[bin]]
+name = "csvx"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive", "env"] }
+csv = "1"
+rayon = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tempfile = "3"
