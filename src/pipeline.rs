@@ -6,6 +6,7 @@ use crate::stats::{ColumnAccumulator, ColumnStats};
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::fs::File;
+use std::io::{self, Read};
 use std::path::Path;
 
 /// Configuration for streaming chunked CSV execution.
@@ -24,19 +25,26 @@ impl Default for PipelineConfig {
     }
 }
 
-fn open_reader(path: &Path, delimiter: u8) -> Result<csv::Reader<File>> {
+type CsvReader = csv::Reader<Box<dyn Read>>;
+
+fn open_reader(path: &Path, delimiter: u8) -> Result<CsvReader> {
+    let input: Box<dyn Read> = if path.as_os_str() == "-" {
+        Box::new(io::stdin())
+    } else {
+        Box::new(File::open(path).map_err(csv::Error::from)?)
+    };
     let reader = csv::ReaderBuilder::new()
         .delimiter(delimiter)
         .flexible(true)
-        .from_path(path)?;
+        .from_reader(input);
     Ok(reader)
 }
 
-fn read_headers(reader: &mut csv::Reader<File>) -> Result<Vec<String>> {
+fn read_headers(reader: &mut CsvReader) -> Result<Vec<String>> {
     Ok(reader.headers()?.iter().map(|s| s.to_string()).collect())
 }
 
-fn read_next_chunk(reader: &mut csv::Reader<File>, chunk_size: usize) -> Result<Vec<Vec<String>>> {
+fn read_next_chunk(reader: &mut CsvReader, chunk_size: usize) -> Result<Vec<Vec<String>>> {
     let mut chunk = Vec::with_capacity(chunk_size);
     let mut record = csv::StringRecord::new();
     while chunk.len() < chunk_size && reader.read_record(&mut record)? {

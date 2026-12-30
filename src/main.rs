@@ -44,18 +44,21 @@ struct Cli {
 enum Commands {
     /// Infer column types and preview the first N rows
     Inspect {
+        /// Input CSV file, or - to read from standard input
         file: PathBuf,
         #[arg(short = 'n', long, default_value_t = 100)]
         sample: usize,
     },
     /// Compute streaming descriptive statistics (count, nulls, distinct, mean, stddev, min, max)
     Stats {
+        /// Input CSV file, or - to read from standard input
         file: PathBuf,
         #[arg(long = "where")]
         filter: Option<String>,
     },
     /// Filter rows with a SQL-like boolean expression
     Filter {
+        /// Input CSV file, or - to read from standard input
         file: PathBuf,
         #[arg(long = "where")]
         expr: String,
@@ -64,6 +67,7 @@ enum Commands {
     },
     /// Parallel group-by aggregation (count, sum:col, avg:col, min:col, max:col, stddev:col)
     Groupby {
+        /// Input CSV file, or - to read from standard input
         file: PathBuf,
         /// Comma-separated group-by column names
         #[arg(short = 'g', long, value_delimiter = ',')]
