@@ -3,6 +3,7 @@ use rust_csv_analytics_cli::pipeline::{
     compute_stats, filter_csv, groupby_csv, inspect_csv, PipelineConfig,
 };
 use std::io::Write;
+use std::process::{Command, Stdio};
 use tempfile::NamedTempFile;
 
 fn create_sample_csv() -> NamedTempFile {
@@ -83,4 +84,31 @@ fn filter_and_parallel_groupby_pipeline() {
     assert!(json.contains(r#""EU""#));
     let csv_out = render_table(&res.headers, &res.rows, OutputFormat::Csv).unwrap();
     assert!(csv_out.contains("EU,2,800.0000"));
+}
+
+#[test]
+fn filter_reads_piped_csv_with_custom_delimiter() {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_csvx"))
+        .args(["-d", ";", "-f", "csv", "--chunk-size", "1"])
+        .args(["filter", "-", "--where", "amount > 10"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"region;amount\nAPAC;5\nEU;20\n")
+        .unwrap();
+
+    let output = child.wait_with_output().unwrap();
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let rows = String::from_utf8(output.stdout).unwrap();
+    assert_eq!(rows.trim(), "region,amount\nEU,20");
 }

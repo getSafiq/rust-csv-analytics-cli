@@ -78,6 +78,13 @@ docker run --rm -v "$(pwd):/work" rust-csv-analytics-cli stats /work/sales.csv
 
 ## Usage Examples
 
+Pass `-` instead of a file name to read from standard input with `inspect`, `stats`, `filter` or `groupby`. Use `./-` for a file literally named `-`.
+
+```bash
+cat sales.csv | csvx stats -
+csvx filter - --where 'amount > 10' < sales.csv
+```
+
 ```bash
 # Infer schema from first 500 rows
 csvx inspect sales.csv -n 500
